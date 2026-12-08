@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signos — Mota Neto Sistemas Inteligentes</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="cosmos-bg" aria-hidden="true">
+    <div class="nebula nebula-primary"></div>
+    <div class="nebula nebula-secondary"></div>
+    <div id="bg-constellations" class="bg-constellations"></div>
+    <canvas id="cosmos-canvas" class="cosmos-canvas"></canvas>
+  </div>
+
+  <header class="brand-bar">
+    <div class="brand-accent-strip" aria-hidden="true"></div>
+    <div class="brand-bar-inner">
+      <div class="brand-lockup">
+        <div class="brand-monogram" aria-hidden="true">MN</div>
+        <div class="brand-text">
+          <span class="brand-title">Mota Neto Sistemas Inteligentes</span>
+          <span class="brand-subtitle">SIGNOS</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <header class="hero">
+      <span class="hero-badge">Zodíaco Ocidental</span>
+      <h1 class="hero-title">Descubra seu Signo</h1>
+      <p class="hero-subtitle">
+        Informe sua data de nascimento para revelar seu signo solar, constelação, elemento regente e características astrológicas.
+      </p>
+    </header>
+
+    <section id="oracle-card" class="oracle-card" aria-label="Consulta de signo">
+      <form id="zodiac-form" class="birth-form" novalidate>
+        <div class="form-row">
+          <div class="input-group">
+            <label for="birthdate" class="input-label">Data de nascimento</label>
+            <input
+              type="date"
+              id="birthdate"
+              name="birthdate"
+              class="date-input"
+              required
+              min="1900-01-01"
+              max="2100-12-31"
+              aria-describedby="form-error"
+            >
+          </div>
+          <button type="submit" class="btn-primary">
+            Descobrir signo
+          </button>
+        </div>
+        <div class="form-extras">
+          <button type="button" id="form-random-btn" class="btn-inline-random">
+            <span class="spark-icon" aria-hidden="true">✦</span>
+            Sortear uma data
+          </button>
+        </div>
+        <p id="form-error" class="form-error" role="alert" hidden></p>
+      </form>
+
+      <section
+        id="result-section"
+        class="result-section"
+        aria-live="polite"
+        hidden
+      >
+        <div class="result-divider" aria-hidden="true"></div>
+
+        <div class="result-header">
+          <div class="emblem-ring" aria-hidden="true">
+            <span class="orbit-outer">
+              <span class="orbit-dot"></span>
+            </span>
+            <span class="orbit-inner"></span>
+            <span id="result-symbol" class="emblem-symbol"></span>
+          </div>
+
+          <div class="result-heading">
+            <div class="result-title-row">
+              <h2 id="result-name" class="result-name"></h2>
+              <span id="result-element-badge" class="element-badge"></span>
+            </div>
+            <p id="result-range" class="result-range"></p>
+            <p id="result-birth-summary" class="birth-summary" hidden></p>
+            <p id="result-cusp-note" class="cusp-note" hidden>
+              Data próxima à transição entre signos: dependendo do ano e horário exato de nascimento, o Sol pode estar no signo vizinho.
+            </p>
+          </div>
+
+          <div class="constellation-box" aria-hidden="true">
+            <svg id="constellation-svg" class="constellation-svg" viewBox="0 0 180 110"></svg>
+            <span class="constellation-caption">Constelação</span>
+          </div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-card" style="--card-index: 0">
+            <span class="meta-label">Elemento</span>
+            <strong id="meta-element" class="meta-value"></strong>
+          </div>
+          <div class="meta-card" style="--card-index: 1">
+            <span class="meta-label">Planeta regente</span>
+            <strong id="meta-ruler" class="meta-value"></strong>
+          </div>
+          <div class="meta-card" style="--card-index: 2">
+            <span class="meta-label">Modalidade</span>
+            <strong id="meta-quality" class="meta-value"></strong>
+          </div>
+          <div class="meta-card" style="--card-index: 3">
+            <span class="meta-label">Afinidades</span>
+            <strong id="meta-compatibility" class="meta-value"></strong>
+          </div>
+        </div>
+
+        <p id="result-description" class="result-description"></p>
+
+        <div class="traits-block">
+          <span class="traits-heading">Traços marcantes</span>
+          <ul id="result-traits" class="traits-list"></ul>
+        </div>
+
+        <div class="result-actions">
+          <button type="button" id="copy-btn" class="btn-secondary">
+            Copiar resultado
+          </button>
+          <button type="button" id="random-btn" class="btn-ghost btn-random">
+            Sortear data
+          </button>
+          <button type="button" id="reset-btn" class="btn-ghost">
+            Nova consulta
+          </button>
+        </div>
+      </section>
+    </section>
+
+    <section class="explorer-section" aria-labelledby="explorer-title">
+      <div class="explorer-header">
+        <div>
+          <h2 id="explorer-title" class="explorer-title">Explorar todos os 12 signos</h2>
+          <p class="explorer-subtitle">Clique em qualquer signo para visualizar seu perfil e constelação.</p>
+        </div>
+      </div>
+      <div id="signs-grid" class="signs-grid" role="list"></div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="zodiac.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

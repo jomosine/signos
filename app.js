@@ -1,0 +1,830 @@
+(function () {
+  'use strict';
+
+  var zodiac = window.ZodiacApp;
+  if (!zodiac) {
+    return;
+  }
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var prefersReducedMotion =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var BG_CONSTELLATION_LAYOUT = {
+    aries: { left: '3%', top: '12%', width: '138px', rotate: '-8deg', duration: '21s', delay: '-2s' },
+    touro: { left: '81%', top: '10%', width: '156px', rotate: '6deg', duration: '25s', delay: '-6s' },
+    gemeos: { left: '16%', top: '6%', width: '132px', rotate: '4deg', duration: '24s', delay: '-11s' },
+    cancer: { left: '70%', top: '7%', width: '126px', rotate: '-5deg', duration: '20s', delay: '-4s' },
+    leao: { left: '2%', top: '36%', width: '162px', rotate: '-4deg', duration: '26s', delay: '-8s' },
+    virgem: { left: '83%', top: '34%', width: '164px', rotate: '7deg', duration: '23s', delay: '-14s' },
+    libra: { left: '4%', top: '60%', width: '136px', rotate: '9deg', duration: '22s', delay: '-3s' },
+    escorpiao: { left: '82%', top: '58%', width: '158px', rotate: '-6deg', duration: '27s', delay: '-9s' },
+    sagitario: { left: '2%', top: '80%', width: '166px', rotate: '-5deg', duration: '24s', delay: '-12s' },
+    capricornio: { left: '81%', top: '79%', width: '152px', rotate: '5deg', duration: '21s', delay: '-5s' },
+    aquario: { left: '22%', top: '84%', width: '146px', rotate: '4deg', duration: '28s', delay: '-16s' },
+    peixes: { left: '66%', top: '83%', width: '154px', rotate: '-7deg', duration: '25s', delay: '-7s' }
+  };
+
+  var ELEMENT_PARTICLE_COLORS = {
+    fogo: ['#f97316', '#fb923c', '#fde047', '#ffffff'],
+    terra: ['#10b981', '#34d399', '#eab308', '#d1fae5'],
+    ar: ['#38bdf8', '#818cf8', '#bae6fd', '#ffffff'],
+    agua: ['#818cf8', '#22d3ee', '#c084fc', '#e0f2fe'],
+    default: ['#e2b764', '#f3d794', '#ffffff']
+  };
+
+  var oracleCard = document.getElementById('oracle-card');
+  var bgConstellations = document.getElementById('bg-constellations');
+  var cosmosCanvas = document.getElementById('cosmos-canvas');
+  var form = document.getElementById('zodiac-form');
+  var birthdateInput = document.getElementById('birthdate');
+  var formRandomBtn = document.getElementById('form-random-btn');
+  var formError = document.getElementById('form-error');
+  var resultSection = document.getElementById('result-section');
+  var resultSymbol = document.getElementById('result-symbol');
+  var resultName = document.getElementById('result-name');
+  var resultElementBadge = document.getElementById('result-element-badge');
+  var resultRange = document.getElementById('result-range');
+  var resultBirthSummary = document.getElementById('result-birth-summary');
+  var resultCuspNote = document.getElementById('result-cusp-note');
+  var constellationSvg = document.getElementById('constellation-svg');
+  var metaElement = document.getElementById('meta-element');
+  var metaRuler = document.getElementById('meta-ruler');
+  var metaQuality = document.getElementById('meta-quality');
+  var metaCompatibility = document.getElementById('meta-compatibility');
+  var resultDescription = document.getElementById('result-description');
+  var resultTraits = document.getElementById('result-traits');
+  var copyBtn = document.getElementById('copy-btn');
+  var randomBtn = document.getElementById('random-btn');
+  var resetBtn = document.getElementById('reset-btn');
+  var signsGrid = document.getElementById('signs-grid');
+  var toastEl = document.getElementById('toast');
+
+  var currentState = {
+    sign: null,
+    birthdayInfo: null
+  };
+  var copyFeedbackTimer = null;
+  var toastTimer = null;
+  var summaryAnimFrame = null;
+  var cosmosController = null;
+
+  function initCosmosCanvas() {
+    if (!cosmosCanvas || typeof cosmosCanvas.getContext !== 'function') {
+      return null;
+    }
+
+    var ctx = cosmosCanvas.getContext('2d');
+    if (!ctx) {
+      return null;
+    }
+
+    var width = 0;
+    var height = 0;
+    var dpr = 1;
+    var stars = [];
+    var particles = [];
+    var shootingStars = [];
+    var pointerX = 0;
+    var pointerY = 0;
+    var smoothX = 0;
+    var smoothY = 0;
+    var nextShootTime = performance.now() + 2600;
+
+    function buildStars() {
+      stars = [];
+      var count = 105;
+      for (var i = 0; i < count; i += 1) {
+        stars.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          radius: 0.6 + Math.random() * 1.45,
+          depth: 0.25 + Math.random() * 0.9,
+          alphaBase: 0.25 + Math.random() * 0.6,
+          twinkleSpeed: 0.0012 + Math.random() * 0.0025,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth || 1024;
+      height = window.innerHeight || 768;
+      cosmosCanvas.width = Math.floor(width * dpr);
+      cosmosCanvas.height = Math.floor(height * dpr);
+      cosmosCanvas.style.width = width + 'px';
+      cosmosCanvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildStars();
+    }
+
+    function spawnShootingStar() {
+      var startX = Math.random() * width * 0.75;
+      var startY = Math.random() * height * 0.35;
+      var speed = 9 + Math.random() * 5;
+      var angle = 0.38 + Math.random() * 0.22;
+      shootingStars.push({
+        x: startX,
+        y: startY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        length: 70 + Math.random() * 65,
+        life: 0,
+        maxLife: 42 + Math.floor(Math.random() * 18)
+      });
+    }
+
+    function spawnBurst(originX, originY, elementKey) {
+      if (prefersReducedMotion) {
+        return;
+      }
+      var palette =
+        ELEMENT_PARTICLE_COLORS[elementKey] || ELEMENT_PARTICLE_COLORS.default;
+      var count = 36;
+      for (var i = 0; i < count; i += 1) {
+        var angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+        var speed = 1.6 + Math.random() * 4.4;
+        particles.push({
+          x: originX,
+          y: originY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 1.6 + Math.random() * 2.6,
+          color: palette[i % palette.length],
+          life: 0,
+          maxLife: 44 + Math.floor(Math.random() * 28)
+        });
+      }
+    }
+
+    function drawStatic() {
+      ctx.clearRect(0, 0, width, height);
+      for (var i = 0; i < stars.length; i += 1) {
+        var s = stars[i];
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + s.alphaBase.toFixed(2) + ')';
+        ctx.fill();
+      }
+    }
+
+    function tick(now) {
+      ctx.clearRect(0, 0, width, height);
+
+      smoothX += (pointerX - smoothX) * 0.05;
+      smoothY += (pointerY - smoothY) * 0.05;
+
+      for (var i = 0; i < stars.length; i += 1) {
+        var s = stars[i];
+        var twinkle = 0.55 + 0.45 * Math.sin(now * s.twinkleSpeed + s.phase);
+        var alpha = s.alphaBase * twinkle;
+        var sx = s.x + smoothX * 18 * s.depth;
+        var sy = s.y + smoothY * 14 * s.depth;
+
+        ctx.beginPath();
+        ctx.arc(sx, sy, s.radius, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255, 255, 255, ' + alpha.toFixed(3) + ')';
+        ctx.fill();
+      }
+
+      if (now >= nextShootTime) {
+        spawnShootingStar();
+        nextShootTime = now + 3600 + Math.random() * 3200;
+      }
+
+      for (var j = shootingStars.length - 1; j >= 0; j -= 1) {
+        var st = shootingStars[j];
+        st.x += st.vx;
+        st.y += st.vy;
+        st.life += 1;
+
+        var progress = st.life / st.maxLife;
+        var fade = Math.sin(progress * Math.PI);
+        var mag = Math.hypot(st.vx, st.vy) || 1;
+        var tailX = st.x - (st.vx / mag) * st.length;
+        var tailY = st.y - (st.vy / mag) * st.length;
+
+        var grad = ctx.createLinearGradient(st.x, st.y, tailX, tailY);
+        grad.addColorStop(0, 'rgba(255, 255, 255, ' + (0.85 * fade).toFixed(3) + ')');
+        grad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(st.x, st.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+
+        if (st.life >= st.maxLife) {
+          shootingStars.splice(j, 1);
+        }
+      }
+
+      for (var k = particles.length - 1; k >= 0; k -= 1) {
+        var p = particles[k];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vx *= 0.96;
+        p.vy *= 0.96;
+        p.life += 1;
+
+        var alphaP = Math.max(0, 1 - p.life / p.maxLife);
+        ctx.save();
+        ctx.globalAlpha = alphaP;
+        ctx.fillStyle = p.color;
+        ctx.shadowColor = p.color;
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.4 + 0.6 * alphaP), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        if (p.life >= p.maxLife) {
+          particles.splice(k, 1);
+        }
+      }
+
+      window.requestAnimationFrame(tick);
+    }
+
+    resize();
+    window.addEventListener('resize', resize);
+
+    if (prefersReducedMotion) {
+      drawStatic();
+    } else {
+      window.addEventListener('pointermove', function (event) {
+        pointerX = (event.clientX / (width || 1) - 0.5) * 2;
+        pointerY = (event.clientY / (height || 1) - 0.5) * 2;
+      });
+      window.requestAnimationFrame(tick);
+    }
+
+    return {
+      burst: spawnBurst
+    };
+  }
+
+  function triggerParticleBurst(elementKey) {
+    if (!cosmosController) {
+      return;
+    }
+    var target = resultSymbol || oracleCard;
+    var rect = target ? target.getBoundingClientRect() : null;
+    var x = rect && rect.width > 0 ? rect.left + rect.width / 2 : window.innerWidth / 2;
+    var y = rect && rect.height > 0 ? rect.top + rect.height / 2 : window.innerHeight * 0.35;
+    cosmosController.burst(x, y, elementKey);
+  }
+
+  function initCardSpotlight() {
+    if (!oracleCard || prefersReducedMotion) {
+      return;
+    }
+    oracleCard.addEventListener('pointermove', function (event) {
+      var rect = oracleCard.getBoundingClientRect();
+      oracleCard.style.setProperty('--mouse-x', event.clientX - rect.left + 'px');
+      oracleCard.style.setProperty('--mouse-y', event.clientY - rect.top + 'px');
+    });
+  }
+
+  function showError(message) {
+    formError.textContent = message;
+    formError.hidden = false;
+  }
+
+  function clearError() {
+    formError.textContent = '';
+    formError.hidden = true;
+  }
+
+  function showToast(message) {
+    if (!toastEl) {
+      return;
+    }
+    if (toastTimer) {
+      clearTimeout(toastTimer);
+    }
+    toastEl.textContent = message;
+    toastEl.hidden = false;
+    toastEl.style.animation = 'none';
+    void toastEl.offsetWidth;
+    toastEl.style.animation = '';
+    toastTimer = setTimeout(function () {
+      toastEl.hidden = true;
+      toastTimer = null;
+    }, 2400);
+  }
+
+  function formatBirthSummaryText(info, ageValue, daysValue) {
+    var parts = ['Nascimento em ' + info.formattedDate];
+
+    if (ageValue !== null) {
+      parts.push(ageValue === 1 ? '1 ano' : ageValue + ' anos');
+    }
+
+    if (info.isBirthdayToday) {
+      parts.push('Feliz aniversário hoje!');
+    } else if (daysValue === 1) {
+      parts.push('Falta 1 dia para o próximo aniversário');
+    } else if (daysValue > 1) {
+      parts.push('Faltam ' + daysValue + ' dias para o próximo aniversário');
+    }
+
+    return parts.join(' • ');
+  }
+
+  function animateBirthSummary(info) {
+    if (summaryAnimFrame) {
+      window.cancelAnimationFrame(summaryAnimFrame);
+      summaryAnimFrame = null;
+    }
+
+    if (prefersReducedMotion) {
+      resultBirthSummary.textContent = formatBirthSummaryText(
+        info,
+        info.age,
+        info.daysUntilNextBirthday
+      );
+      return;
+    }
+
+    var duration = 560;
+    var start = performance.now();
+
+    function step(now) {
+      var progress = Math.min((now - start) / duration, 1);
+      var eased = 1 - Math.pow(1 - progress, 3);
+      var animatedAge =
+        info.age !== null ? Math.round(info.age * eased) : null;
+      var animatedDays = Math.round(info.daysUntilNextBirthday * eased);
+
+      resultBirthSummary.textContent = formatBirthSummaryText(
+        info,
+        animatedAge,
+        animatedDays
+      );
+
+      if (progress < 1) {
+        summaryAnimFrame = window.requestAnimationFrame(step);
+      } else {
+        summaryAnimFrame = null;
+      }
+    }
+
+    summaryAnimFrame = window.requestAnimationFrame(step);
+  }
+
+  function renderConstellation(sign) {
+    if (!constellationSvg || !sign || !sign.constellation) {
+      return;
+    }
+    constellationSvg.innerHTML = '';
+
+    var stars = sign.constellation.stars || [];
+    var lines = sign.constellation.lines || [];
+
+    for (var i = 0; i < lines.length; i += 1) {
+      var pair = lines[i];
+      var p1 = stars[pair[0]];
+      var p2 = stars[pair[1]];
+      if (!p1 || !p2) {
+        continue;
+      }
+      var lineLen = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      var line = document.createElementNS(SVG_NS, 'line');
+      line.setAttribute('x1', String(p1[0]));
+      line.setAttribute('y1', String(p1[1]));
+      line.setAttribute('x2', String(p2[0]));
+      line.setAttribute('y2', String(p2[1]));
+      line.setAttribute('class', 'constellation-line');
+      line.style.setProperty('--line-len', lineLen.toFixed(1));
+      line.style.setProperty('--line-delay', (0.08 + i * 0.08).toFixed(2) + 's');
+      constellationSvg.appendChild(line);
+    }
+
+    for (var j = 0; j < stars.length; j += 1) {
+      var pt = stars[j];
+      var starSize =
+        sign.constellation.starSizes && sign.constellation.starSizes[j]
+          ? sign.constellation.starSizes[j]
+          : j === 0
+            ? 2.6
+            : 2;
+      var starDelay = (0.05 + j * 0.06).toFixed(2) + 's';
+
+      var halo = document.createElementNS(SVG_NS, 'circle');
+      halo.setAttribute('cx', String(pt[0]));
+      halo.setAttribute('cy', String(pt[1]));
+      halo.setAttribute('r', (starSize * 2.4).toFixed(1));
+      halo.setAttribute('class', 'constellation-star-halo');
+      halo.style.setProperty('--star-delay', starDelay);
+      halo.style.setProperty('--twinkle-dur', (2.1 + (j % 4) * 0.45).toFixed(2) + 's');
+      constellationSvg.appendChild(halo);
+
+      var dot = document.createElementNS(SVG_NS, 'circle');
+      dot.setAttribute('cx', String(pt[0]));
+      dot.setAttribute('cy', String(pt[1]));
+      dot.setAttribute('r', String(starSize));
+      dot.setAttribute('class', 'constellation-star');
+      dot.style.setProperty('--star-delay', starDelay);
+      constellationSvg.appendChild(dot);
+    }
+  }
+
+  function buildBackgroundConstellations() {
+    if (!bgConstellations) {
+      return;
+    }
+    bgConstellations.innerHTML = '';
+    var fragment = document.createDocumentFragment();
+
+    for (var i = 0; i < zodiac.ZODIAC_SIGNS.length; i += 1) {
+      var sign = zodiac.ZODIAC_SIGNS[i];
+      var layout = BG_CONSTELLATION_LAYOUT[sign.id];
+      if (!layout || !sign.constellation) {
+        continue;
+      }
+
+      var item = document.createElement('div');
+      item.className = 'bg-constellation-item';
+      item.setAttribute('data-sign-id', sign.id);
+      item.style.left = layout.left;
+      item.style.top = layout.top;
+      item.style.width = layout.width;
+      item.style.setProperty('--bg-rot', layout.rotate);
+      item.style.setProperty('--float-dur', layout.duration);
+      item.style.setProperty('--float-delay', layout.delay);
+
+      var svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('viewBox', '0 0 180 110');
+      svg.setAttribute('class', 'bg-constellation-svg');
+
+      var stars = sign.constellation.stars || [];
+      var lines = sign.constellation.lines || [];
+      var starSizes = sign.constellation.starSizes || [];
+
+      for (var l = 0; l < lines.length; l += 1) {
+        var pair = lines[l];
+        var p1 = stars[pair[0]];
+        var p2 = stars[pair[1]];
+        if (!p1 || !p2) {
+          continue;
+        }
+        var line = document.createElementNS(SVG_NS, 'line');
+        line.setAttribute('x1', String(p1[0]));
+        line.setAttribute('y1', String(p1[1]));
+        line.setAttribute('x2', String(p2[0]));
+        line.setAttribute('y2', String(p2[1]));
+        line.setAttribute('class', 'bg-constellation-line');
+        svg.appendChild(line);
+      }
+
+      for (var s = 0; s < stars.length; s += 1) {
+        var pt = stars[s];
+        var dot = document.createElementNS(SVG_NS, 'circle');
+        dot.setAttribute('cx', String(pt[0]));
+        dot.setAttribute('cy', String(pt[1]));
+        dot.setAttribute('r', String(starSizes[s] || 2));
+        dot.setAttribute('class', 'bg-constellation-star');
+        svg.appendChild(dot);
+      }
+
+      item.appendChild(svg);
+      fragment.appendChild(item);
+    }
+
+    bgConstellations.appendChild(fragment);
+
+    if (!prefersReducedMotion) {
+      window.addEventListener('pointermove', function (event) {
+        var w = window.innerWidth || 1;
+        var h = window.innerHeight || 1;
+        var offsetX = (0.5 - event.clientX / w) * 16;
+        var offsetY = (0.5 - event.clientY / h) * 16;
+        bgConstellations.style.transform =
+          'translate3d(' + offsetX.toFixed(1) + 'px, ' + offsetY.toFixed(1) + 'px, 0)';
+      });
+    }
+  }
+
+  function setActiveBackgroundConstellation(signId) {
+    if (!bgConstellations) {
+      return;
+    }
+    var items = bgConstellations.querySelectorAll('.bg-constellation-item');
+    for (var i = 0; i < items.length; i += 1) {
+      var isMatch = items[i].getAttribute('data-sign-id') === signId;
+      items[i].classList.toggle('is-active', isMatch);
+    }
+  }
+
+  function setActiveExplorerTile(signId) {
+    var tiles = signsGrid.querySelectorAll('.sign-tile');
+    for (var i = 0; i < tiles.length; i += 1) {
+      var isMatch = tiles[i].getAttribute('data-sign-id') === signId;
+      tiles[i].classList.toggle('is-active', isMatch);
+      tiles[i].setAttribute('aria-pressed', isMatch ? 'true' : 'false');
+    }
+  }
+
+  function renderSign(sign, options) {
+    var opts = options || {};
+    var parsedDate = opts.parsedDate || null;
+    var birthdayInfo = opts.birthdayInfo || null;
+
+    currentState.sign = sign;
+    currentState.birthdayInfo = birthdayInfo;
+
+    document.body.setAttribute('data-element', sign.elementKey);
+
+    resultSymbol.textContent = sign.symbol;
+    resultName.textContent = sign.name;
+    resultElementBadge.textContent = 'Elemento ' + sign.element;
+    resultRange.textContent = sign.dateRange;
+    metaElement.textContent = sign.element;
+    metaRuler.textContent = sign.ruler;
+    metaQuality.textContent = sign.quality;
+    metaCompatibility.textContent = sign.compatibility.join(', ');
+    resultDescription.textContent = sign.description;
+
+    resultTraits.innerHTML = '';
+    for (var i = 0; i < sign.traits.length; i += 1) {
+      var li = document.createElement('li');
+      li.className = 'trait-pill';
+      li.style.setProperty('--trait-index', String(i));
+      li.textContent = sign.traits[i];
+      resultTraits.appendChild(li);
+    }
+
+    if (birthdayInfo) {
+      resultBirthSummary.hidden = false;
+      animateBirthSummary(birthdayInfo);
+    } else {
+      if (summaryAnimFrame) {
+        window.cancelAnimationFrame(summaryAnimFrame);
+        summaryAnimFrame = null;
+      }
+      resultBirthSummary.textContent = '';
+      resultBirthSummary.hidden = true;
+    }
+
+    var showCusp = Boolean(parsedDate && zodiac.isCuspDate(parsedDate.month, parsedDate.day));
+    resultCuspNote.hidden = !showCusp;
+
+    renderConstellation(sign);
+
+    resultSection.hidden = false;
+    resultSection.classList.remove('is-revealing');
+    void resultSection.offsetWidth;
+    resultSection.classList.add('is-revealing');
+
+    setActiveExplorerTile(sign.id);
+    setActiveBackgroundConstellation(sign.id);
+    resetCopyButtonLabel();
+
+    window.requestAnimationFrame(function () {
+      triggerParticleBurst(sign.elementKey);
+    });
+  }
+
+  function buildExplorerGrid() {
+    var fragment = document.createDocumentFragment();
+    for (var i = 0; i < zodiac.ZODIAC_SIGNS.length; i += 1) {
+      var sign = zodiac.ZODIAC_SIGNS[i];
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sign-tile';
+      btn.style.setProperty('--tile-index', String(i));
+      btn.setAttribute('data-sign-id', sign.id);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('role', 'listitem');
+
+      var symbolEl = document.createElement('span');
+      symbolEl.className = 'sign-tile-symbol';
+      symbolEl.setAttribute('aria-hidden', 'true');
+      symbolEl.textContent = sign.symbol;
+
+      var textEl = document.createElement('span');
+      textEl.className = 'sign-tile-text';
+
+      var nameEl = document.createElement('span');
+      nameEl.className = 'sign-tile-name';
+      nameEl.textContent = sign.name;
+
+      var datesEl = document.createElement('span');
+      datesEl.className = 'sign-tile-dates';
+      datesEl.textContent = sign.shortDateRange;
+
+      textEl.appendChild(nameEl);
+      textEl.appendChild(datesEl);
+      btn.appendChild(symbolEl);
+      btn.appendChild(textEl);
+
+      fragment.appendChild(btn);
+    }
+    signsGrid.appendChild(fragment);
+  }
+
+  function resetCopyButtonLabel() {
+    if (copyFeedbackTimer) {
+      clearTimeout(copyFeedbackTimer);
+      copyFeedbackTimer = null;
+    }
+    copyBtn.textContent = 'Copiar resultado';
+  }
+
+  function buildShareText() {
+    if (!currentState.sign) {
+      return '';
+    }
+    var s = currentState.sign;
+    var lines = [
+      'Signo: ' + s.name + ' (' + s.dateRange + ')',
+      'Elemento: ' + s.element + ' | Regente: ' + s.ruler + ' | Modalidade: ' + s.quality,
+      'Afinidades: ' + s.compatibility.join(', '),
+      'Traços: ' + s.traits.join(', '),
+      s.description
+    ];
+    if (currentState.birthdayInfo) {
+      lines.unshift(
+        formatBirthSummaryText(
+          currentState.birthdayInfo,
+          currentState.birthdayInfo.age,
+          currentState.birthdayInfo.daysUntilNextBirthday
+        )
+      );
+    }
+    return lines.join('\n');
+  }
+
+  function copyTextToClipboard(text, onSuccess) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      navigator.clipboard.writeText(text).then(onSuccess, function () {
+        fallbackCopy(text, onSuccess);
+      });
+      return;
+    }
+    fallbackCopy(text, onSuccess);
+  }
+
+  function fallbackCopy(text, onSuccess) {
+    var textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      if (document.execCommand('copy')) {
+        onSuccess();
+      }
+    } finally {
+      document.body.removeChild(textarea);
+    }
+  }
+
+  function padTwo(value) {
+    return value < 10 ? '0' + value : String(value);
+  }
+
+  function pickRandomBirthDateString() {
+    var currentId = currentState.sign ? currentState.sign.id : null;
+    for (var attempt = 0; attempt < 25; attempt += 1) {
+      var year = 1965 + Math.floor(Math.random() * 48); // 1965..2012
+      var month = 1 + Math.floor(Math.random() * 12);
+      var maxDays = new Date(year, month, 0).getDate();
+      var day = 1 + Math.floor(Math.random() * maxDays);
+      var sign = zodiac.getZodiacSign(month, day);
+      if (!currentId || (sign && sign.id !== currentId)) {
+        return year + '-' + padTwo(month) + '-' + padTwo(day);
+      }
+    }
+    return '1998-08-12';
+  }
+
+  function handleRandomLookup() {
+    clearError();
+    var randomIso = pickRandomBirthDateString();
+    birthdateInput.value = randomIso;
+    var parsed = zodiac.parseBirthDate(randomIso);
+    if (!parsed) {
+      return;
+    }
+    var sign = zodiac.getZodiacSign(parsed.month, parsed.day);
+    if (!sign) {
+      return;
+    }
+    var birthdayInfo = zodiac.getBirthdayInfo(parsed);
+    renderSign(sign, {
+      parsedDate: parsed,
+      birthdayInfo: birthdayInfo
+    });
+  }
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+    clearError();
+
+    var rawValue = birthdateInput.value;
+    if (!rawValue) {
+      showError('Por favor, informe sua data de nascimento para continuar.');
+      birthdateInput.focus();
+      return;
+    }
+
+    var parsed = zodiac.parseBirthDate(rawValue);
+    if (!parsed) {
+      showError('Data inválida. Verifique o dia, o mês e o ano informados.');
+      birthdateInput.focus();
+      return;
+    }
+
+    var sign = zodiac.getZodiacSign(parsed.month, parsed.day);
+    if (!sign) {
+      showError('Não foi possível identificar o signo para esta data.');
+      return;
+    }
+
+    var birthdayInfo = zodiac.getBirthdayInfo(parsed);
+    renderSign(sign, {
+      parsedDate: parsed,
+      birthdayInfo: birthdayInfo
+    });
+
+    if (window.innerWidth <= 600) {
+      resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  });
+
+  birthdateInput.addEventListener('input', function () {
+    if (!formError.hidden) {
+      clearError();
+    }
+  });
+
+  if (formRandomBtn) {
+    formRandomBtn.addEventListener('click', handleRandomLookup);
+  }
+
+  if (randomBtn) {
+    randomBtn.addEventListener('click', handleRandomLookup);
+  }
+
+  signsGrid.addEventListener('click', function (event) {
+    var tile = event.target.closest('.sign-tile');
+    if (!tile) {
+      return;
+    }
+    var signId = tile.getAttribute('data-sign-id');
+    var sign = zodiac.getSignById(signId);
+    if (!sign) {
+      return;
+    }
+
+    clearError();
+    renderSign(sign);
+    resultSection.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+
+  copyBtn.addEventListener('click', function () {
+    var text = buildShareText();
+    if (!text) {
+      return;
+    }
+    copyTextToClipboard(text, function () {
+      resetCopyButtonLabel();
+      copyBtn.textContent = 'Resultado copiado!';
+      showToast('Resultado copiado para a área de transferência');
+      copyFeedbackTimer = setTimeout(function () {
+        copyBtn.textContent = 'Copiar resultado';
+        copyFeedbackTimer = null;
+      }, 2200);
+    });
+  });
+
+  resetBtn.addEventListener('click', function () {
+    form.reset();
+    clearError();
+    if (summaryAnimFrame) {
+      window.cancelAnimationFrame(summaryAnimFrame);
+      summaryAnimFrame = null;
+    }
+    resultSection.hidden = true;
+    resultSection.classList.remove('is-revealing');
+    currentState.sign = null;
+    currentState.birthdayInfo = null;
+    document.body.removeAttribute('data-element');
+    setActiveExplorerTile('');
+    setActiveBackgroundConstellation('');
+    resetCopyButtonLabel();
+    birthdateInput.focus();
+  });
+
+  cosmosController = initCosmosCanvas();
+  buildBackgroundConstellations();
+  initCardSpotlight();
+  buildExplorerGrid();
+})();
