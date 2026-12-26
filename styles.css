@@ -84,6 +84,7 @@ body {
     linear-gradient(180deg, #060913 0%, #0b1122 55%, #070a14 100%);
 }
 
+.aurora-blur-canvas,
 .cosmos-canvas {
   position: absolute;
   inset: 0;
@@ -748,6 +749,7 @@ body {
 }
 
 .trait-pill {
+  display: inline-block;
   padding: 6px 13px;
   border-radius: 999px;
   background: var(--accent-soft);
@@ -948,6 +950,56 @@ body {
   font-weight: 600;
   box-shadow: 0 12px 32px rgba(2, 6, 23, 0.65), 0 0 16px var(--accent-glow);
   animation: toastIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* React Bits Magnet integration */
+.magnet-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.magnet-wrapper[data-magnet-active] {
+  z-index: 4;
+}
+
+.magnet-inner {
+  will-change: transform;
+}
+
+.magnet-wrapper--block {
+  display: block;
+  width: 100%;
+}
+
+.magnet-wrapper--block > .magnet-inner {
+  width: 100%;
+}
+
+.magnet-wrapper--meta {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.magnet-wrapper--meta > .magnet-inner,
+.magnet-wrapper--meta .meta-card {
+  width: 100%;
+  height: 100%;
+}
+
+.magnet-wrapper--trait {
+  display: inline-flex;
+}
+
+.magnet-wrapper--monogram,
+.magnet-wrapper--emblem,
+.magnet-wrapper--constellation,
+.magnet-wrapper--submit {
+  flex-shrink: 0;
+}
+
+.magnet-wrapper--constellation > .magnet-inner {
+  width: 100%;
 }
 
 @keyframes heroEnter {
@@ -1157,6 +1209,7 @@ body {
     flex-wrap: wrap;
   }
 
+  .magnet-wrapper--constellation,
   .constellation-box {
     width: 100%;
     max-width: 240px;
@@ -1204,6 +1257,12 @@ body {
     align-items: stretch;
   }
 
+  .magnet-wrapper--submit,
+  .magnet-wrapper--submit > .magnet-inner,
+  .magnet-wrapper--submit .btn-primary {
+    width: 100%;
+  }
+
   .result-header {
     flex-direction: column;
     align-items: flex-start;
@@ -1219,6 +1278,7 @@ body {
     font-size: 2.2rem;
   }
 
+  .magnet-wrapper--constellation,
   .constellation-box {
     max-width: 100%;
   }

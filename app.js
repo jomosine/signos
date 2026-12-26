@@ -35,9 +35,14 @@
   };
 
   var oracleCard = document.getElementById('oracle-card');
+  var auroraBlurCanvas = document.getElementById('aurora-blur-canvas');
   var bgConstellations = document.getElementById('bg-constellations');
   var cosmosCanvas = document.getElementById('cosmos-canvas');
   var form = document.getElementById('zodiac-form');
+  var submitBtn = form ? form.querySelector('.btn-primary') : null;
+  var brandMonogram = document.querySelector('.brand-monogram');
+  var emblemRing = document.querySelector('.emblem-ring');
+  var constellationBox = document.querySelector('.constellation-box');
   var birthdateInput = document.getElementById('birthdate');
   var formRandomBtn = document.getElementById('form-random-btn');
   var formError = document.getElementById('form-error');
@@ -69,6 +74,25 @@
   var toastTimer = null;
   var summaryAnimFrame = null;
   var cosmosController = null;
+  var auroraController = null;
+  var traitMagnets = [];
+
+  function initAuroraBlur() {
+    var AuroraBlur = window.AuroraBlur;
+    if (!AuroraBlur || typeof AuroraBlur.create !== 'function' || !auroraBlurCanvas) {
+      return null;
+    }
+    return AuroraBlur.create(auroraBlurCanvas, {
+      palette: 'default',
+      curtains: 0.42,
+      grain: 0.032,
+      opacity: 1,
+      cursorInteraction: true,
+      cursorGlow: 0.52,
+      cursorWarp: 0.45,
+      cursorRadius: 0.32
+    });
+  }
 
   function initCosmosCanvas() {
     if (!cosmosCanvas || typeof cosmosCanvas.getContext !== 'function') {
@@ -529,6 +553,13 @@
     }
   }
 
+  function clearTraitMagnets() {
+    for (var i = 0; i < traitMagnets.length; i += 1) {
+      traitMagnets[i].destroy();
+    }
+    traitMagnets = [];
+  }
+
   function renderSign(sign, options) {
     var opts = options || {};
     var parsedDate = opts.parsedDate || null;
@@ -538,6 +569,9 @@
     currentState.birthdayInfo = birthdayInfo;
 
     document.body.setAttribute('data-element', sign.elementKey);
+    if (auroraController) {
+      auroraController.setPalette(sign.elementKey);
+    }
 
     resultSymbol.textContent = sign.symbol;
     resultName.textContent = sign.name;
@@ -549,13 +583,46 @@
     metaCompatibility.textContent = sign.compatibility.join(', ');
     resultDescription.textContent = sign.description;
 
+    clearTraitMagnets();
     resultTraits.innerHTML = '';
+    var Magnet = window.Magnet;
     for (var i = 0; i < sign.traits.length; i += 1) {
-      var li = document.createElement('li');
-      li.className = 'trait-pill';
-      li.style.setProperty('--trait-index', String(i));
-      li.textContent = sign.traits[i];
-      resultTraits.appendChild(li);
+      if (Magnet && typeof Magnet.attach === 'function') {
+        var li = document.createElement('li');
+        li.className = 'magnet-wrapper magnet-wrapper--trait';
+
+        var inner = document.createElement('div');
+        inner.className = 'magnet-inner';
+
+        var pill = document.createElement('span');
+        pill.className = 'trait-pill';
+        pill.style.setProperty('--trait-index', String(i));
+        pill.textContent = sign.traits[i];
+
+        inner.appendChild(pill);
+        li.appendChild(inner);
+        resultTraits.appendChild(li);
+
+        var traitMagnet = Magnet.attach(pill, {
+          wrapper: li,
+          inner: inner,
+          padding: 36,
+          magnetStrength: 2.5,
+          maxOffset: 12,
+          tilt: 9,
+          scale: 1.06,
+          exclusive: true
+        });
+        if (traitMagnet) {
+          traitMagnets.push(traitMagnet);
+        }
+      } else {
+        var fallbackLi = document.createElement('li');
+        fallbackLi.className = 'trait-pill';
+        fallbackLi.style.setProperty('--trait-index', String(i));
+        fallbackLi.textContent = sign.traits[i];
+        resultTraits.appendChild(fallbackLi);
+      }
     }
 
     if (birthdayInfo) {
@@ -625,6 +692,110 @@
       fragment.appendChild(btn);
     }
     signsGrid.appendChild(fragment);
+  }
+
+  function initMagnets() {
+    var Magnet = window.Magnet;
+    if (!Magnet || typeof Magnet.attach !== 'function') {
+      return;
+    }
+
+    if (brandMonogram) {
+      Magnet.attach(brandMonogram, {
+        padding: 56,
+        magnetStrength: 2.6,
+        maxOffset: 12,
+        tilt: 12,
+        scale: 1.05,
+        wrapperClassName: 'magnet-wrapper--monogram'
+      });
+    }
+
+    if (submitBtn) {
+      Magnet.attach(submitBtn, {
+        padding: 96,
+        magnetStrength: 2.2,
+        maxOffset: 20,
+        tilt: 10,
+        scale: 1.04,
+        wrapperClassName: 'magnet-wrapper--submit'
+      });
+    }
+
+    if (formRandomBtn) {
+      Magnet.attach(formRandomBtn, {
+        padding: 60,
+        magnetStrength: 2.8,
+        maxOffset: 14,
+        scale: 1.03
+      });
+    }
+
+    if (emblemRing) {
+      Magnet.attach(emblemRing, {
+        padding: 76,
+        magnetStrength: 3,
+        maxOffset: 14,
+        tilt: 14,
+        scale: 1.04,
+        wrapperClassName: 'magnet-wrapper--emblem'
+      });
+    }
+
+    if (constellationBox) {
+      Magnet.attach(constellationBox, {
+        padding: 76,
+        magnetStrength: 3.4,
+        maxOffset: 14,
+        tilt: 12,
+        scale: 1.03,
+        wrapperClassName: 'magnet-wrapper--constellation'
+      });
+    }
+
+    var metaCards = resultSection ? resultSection.querySelectorAll('.meta-card') : [];
+    for (var m = 0; m < metaCards.length; m += 1) {
+      Magnet.attach(metaCards[m], {
+        padding: 36,
+        magnetStrength: 3.6,
+        maxOffset: 10,
+        tilt: 10,
+        scale: 1.03,
+        exclusive: true,
+        wrapperClassName: 'magnet-wrapper--meta'
+      });
+    }
+
+    var actionButtons = [copyBtn, randomBtn, resetBtn];
+    for (var i = 0; i < actionButtons.length; i += 1) {
+      if (actionButtons[i]) {
+        Magnet.attach(actionButtons[i], {
+          padding: 68,
+          magnetStrength: 2.5,
+          maxOffset: 16,
+          tilt: 8,
+          scale: 1.03
+        });
+      }
+    }
+
+    var tiles = signsGrid.querySelectorAll('.sign-tile');
+    for (var j = 0; j < tiles.length; j += 1) {
+      var tile = tiles[j];
+      tile.removeAttribute('role');
+      var instance = Magnet.attach(tile, {
+        padding: 26,
+        magnetStrength: 4.2,
+        maxOffset: 8,
+        tilt: 7,
+        scale: 1.02,
+        exclusive: true,
+        wrapperClassName: 'magnet-wrapper--block'
+      });
+      if (instance && instance.wrapper) {
+        instance.wrapper.setAttribute('role', 'listitem');
+      }
+    }
   }
 
   function resetCopyButtonLabel() {
@@ -808,6 +979,8 @@
   resetBtn.addEventListener('click', function () {
     form.reset();
     clearError();
+    clearTraitMagnets();
+    resultTraits.innerHTML = '';
     if (summaryAnimFrame) {
       window.cancelAnimationFrame(summaryAnimFrame);
       summaryAnimFrame = null;
@@ -817,14 +990,19 @@
     currentState.sign = null;
     currentState.birthdayInfo = null;
     document.body.removeAttribute('data-element');
+    if (auroraController) {
+      auroraController.setPalette('default');
+    }
     setActiveExplorerTile('');
     setActiveBackgroundConstellation('');
     resetCopyButtonLabel();
     birthdateInput.focus();
   });
 
+  auroraController = initAuroraBlur();
   cosmosController = initCosmosCanvas();
   buildBackgroundConstellations();
   initCardSpotlight();
   buildExplorerGrid();
+  initMagnets();
 })();
