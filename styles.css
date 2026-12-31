@@ -1363,6 +1363,71 @@ body {
   color: rgba(226, 232, 240, 0.62);
 }
 
+/* Eco mode / effects toggle */
+.brand-bar-inner {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.eco-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 22, 42, 0.72);
+  color: rgba(226, 232, 240, 0.9);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.eco-toggle-btn:hover {
+  border-color: var(--accent, #e2b764);
+  color: #f8fafc;
+}
+
+.eco-toggle-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.eco-toggle-btn[aria-pressed="true"] {
+  border-color: rgba(226, 183, 100, 0.45);
+  background: rgba(226, 183, 100, 0.12);
+}
+
+.eco-toggle-btn[aria-pressed="true"] .eco-toggle-dot {
+  background: #e2b764;
+  box-shadow: none;
+}
+
+body.is-eco-mode *,
+body.is-eco-mode *::before,
+body.is-eco-mode *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0ms !important;
+  transition-duration: 0.01ms !important;
+}
+
+body.is-eco-mode .constellation-line {
+  stroke-dashoffset: 0 !important;
+}
+
+body.is-eco-mode .constellation-star,
+body.is-eco-mode .constellation-star-halo {
+  opacity: 1 !important;
+}
+
 /* Explorer element filters */
 [hidden] {
   display: none !important;

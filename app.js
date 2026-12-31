@@ -69,6 +69,8 @@
   var historyClearBtn = document.getElementById('history-clear-btn');
   var signsGrid = document.getElementById('signs-grid');
   var elementFilters = document.getElementById('element-filters');
+  var ecoToggleBtn = document.getElementById('eco-toggle-btn');
+  var ecoToggleLabel = document.getElementById('eco-toggle-label');
   var toastEl = document.getElementById('toast');
   var compatForm = document.getElementById('compat-form');
   var compatSignA = document.getElementById('compat-sign-a');
@@ -100,6 +102,9 @@
   var copyLinkFeedbackTimer = null;
   var HISTORY_STORAGE_KEY = 'signos_recent_history';
   var MAX_HISTORY_ITEMS = 5;
+  var EFFECTS_STORAGE_KEY = 'signos_effects_mode';
+  var isEcoMode = prefersReducedMotion;
+  var allMagnets = [];
   var toastTimer = null;
   var summaryAnimFrame = null;
   var cosmosController = null;
@@ -223,7 +228,14 @@
       }
     }
 
+    var isPaused = isEcoMode;
+    var rafId = 0;
+
     function tick(now) {
+      if (isPaused) {
+        rafId = 0;
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
 
       smoothX += (pointerX - smoothX) * 0.05;
@@ -299,24 +311,43 @@
         }
       }
 
-      window.requestAnimationFrame(tick);
+      rafId = window.requestAnimationFrame(tick);
     }
 
     resize();
     window.addEventListener('resize', resize);
 
-    if (prefersReducedMotion) {
+    if (isPaused) {
       drawStatic();
     } else {
       window.addEventListener('pointermove', function (event) {
+        if (isPaused) {
+          return;
+        }
         pointerX = (event.clientX / (width || 1) - 0.5) * 2;
         pointerY = (event.clientY / (height || 1) - 0.5) * 2;
       });
-      window.requestAnimationFrame(tick);
+      rafId = window.requestAnimationFrame(tick);
     }
 
     return {
-      burst: spawnBurst
+      burst: function (x, y, elementKey) {
+        if (!isPaused) {
+          spawnBurst(x, y, elementKey);
+        }
+      },
+      setPaused: function (nextPaused) {
+        isPaused = Boolean(nextPaused);
+        if (isPaused) {
+          if (rafId) {
+            window.cancelAnimationFrame(rafId);
+            rafId = 0;
+          }
+          drawStatic();
+        } else if (!rafId) {
+          rafId = window.requestAnimationFrame(tick);
+        }
+      }
     };
   }
 
@@ -762,6 +793,78 @@
       }
       var filterKey = chip.getAttribute('data-element-filter') || 'all';
       applyElementFilter(filterKey);
+    });
+  }
+
+  function loadEcoModePreference() {
+    try {
+      var saved = window.localStorage.getItem(EFFECTS_STORAGE_KEY);
+      if (saved === 'eco') {
+        return true;
+      }
+      if (saved === 'full') {
+        return false;
+      }
+    } catch (err) {
+      // Ignore storage errors
+    }
+    return prefersReducedMotion;
+  }
+
+  function saveEcoModePreference(eco) {
+    try {
+      window.localStorage.setItem(EFFECTS_STORAGE_KEY, eco ? 'eco' : 'full');
+    } catch (err) {
+      // Ignore storage errors
+    }
+  }
+
+  function applyEcoMode(eco, persist) {
+    isEcoMode = Boolean(eco);
+    document.body.classList.toggle('is-eco-mode', isEcoMode);
+
+    if (ecoToggleBtn) {
+      ecoToggleBtn.setAttribute('aria-pressed', isEcoMode ? 'true' : 'false');
+    }
+    if (ecoToggleLabel) {
+      ecoToggleLabel.textContent = isEcoMode ? 'Modo econômico' : 'Efeitos: Ativos';
+    }
+
+    if (auroraController && typeof auroraController.update === 'function') {
+      auroraController.update({
+        paused: isEcoMode,
+        cursorInteraction: !isEcoMode
+      });
+    }
+    if (cosmosController && typeof cosmosController.setPaused === 'function') {
+      cosmosController.setPaused(isEcoMode);
+    }
+    for (var i = 0; i < allMagnets.length; i += 1) {
+      if (allMagnets[i] && typeof allMagnets[i].update === 'function') {
+        allMagnets[i].update({ disabled: isEcoMode });
+      }
+    }
+    for (var j = 0; j < traitMagnets.length; j += 1) {
+      if (traitMagnets[j] && typeof traitMagnets[j].update === 'function') {
+        traitMagnets[j].update({ disabled: isEcoMode });
+      }
+    }
+
+    if (persist) {
+      saveEcoModePreference(isEcoMode);
+    }
+  }
+
+  function initEcoModeToggle() {
+    isEcoMode = loadEcoModePreference();
+    applyEcoMode(isEcoMode, false);
+
+    if (!ecoToggleBtn) {
+      return;
+    }
+    ecoToggleBtn.addEventListener('click', function () {
+      applyEcoMode(!isEcoMode, true);
+      showToast(isEcoMode ? 'Modo econômico ativado' : 'Efeitos visuais ativados');
     });
   }
 
@@ -1451,6 +1554,7 @@
     }
   }
 
+  initEcoModeToggle();
   auroraController = initAuroraBlur();
   cosmosController = initCosmosCanvas();
   buildBackgroundConstellations();
@@ -1461,4 +1565,5 @@
   restoreFromUrl();
   initCompatibilityComparator();
   initMagnets();
+  applyEcoMode(isEcoMode, false);
 })();
