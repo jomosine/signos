@@ -1364,6 +1364,10 @@ body {
 }
 
 /* Explorer element filters */
+[hidden] {
+  display: none !important;
+}
+
 .explorer-header {
   display: flex;
   flex-wrap: wrap;
