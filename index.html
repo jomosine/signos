@@ -142,6 +142,81 @@
       </section>
     </section>
 
+    <section id="compat-section" class="compat-section" aria-labelledby="compat-title">
+      <div class="compat-card">
+        <div class="compat-header">
+          <div>
+            <h2 id="compat-title" class="explorer-title">Comparador de Compatibilidade</h2>
+            <p class="explorer-subtitle">Escolha dois signos ou informe duas datas de nascimento para analisar a afinidade do par.</p>
+          </div>
+        </div>
+
+        <form id="compat-form" class="compat-form" novalidate>
+          <div class="compat-inputs-grid">
+            <div class="compat-person">
+              <span class="compat-person-label">Pessoa 1</span>
+              <label for="compat-sign-a" class="input-label">Signo</label>
+              <select id="compat-sign-a" class="compat-select" aria-label="Signo da Pessoa 1"></select>
+              <label for="compat-date-a" class="input-label compat-date-label">Ou data de nascimento</label>
+              <input type="date" id="compat-date-a" class="date-input" min="1900-01-01" max="2100-12-31">
+            </div>
+
+            <div class="compat-inputs-divider" aria-hidden="true">✦</div>
+
+            <div class="compat-person">
+              <span class="compat-person-label">Pessoa 2</span>
+              <label for="compat-sign-b" class="input-label">Signo</label>
+              <select id="compat-sign-b" class="compat-select" aria-label="Signo da Pessoa 2"></select>
+              <label for="compat-date-b" class="input-label compat-date-label">Ou data de nascimento</label>
+              <input type="date" id="compat-date-b" class="date-input" min="1900-01-01" max="2100-12-31">
+            </div>
+          </div>
+
+          <p id="compat-error" class="form-error" role="alert" hidden></p>
+
+          <div class="compat-actions">
+            <button type="submit" class="btn-primary">Comparar signos</button>
+            <button type="button" id="compat-swap-btn" class="btn-secondary">Inverter par</button>
+            <button type="button" id="compat-random-btn" class="btn-ghost btn-random">Sortear par</button>
+          </div>
+        </form>
+
+        <div id="compat-result" class="compat-result" aria-live="polite" hidden>
+          <div class="result-divider" aria-hidden="true"></div>
+
+          <div class="compat-matchup">
+            <div class="compat-sign-pill">
+              <span id="compat-symbol-a" class="compat-symbol" aria-hidden="true"></span>
+              <div>
+                <strong id="compat-name-a" class="compat-sign-name"></strong>
+                <span id="compat-element-a" class="compat-sign-meta"></span>
+              </div>
+            </div>
+
+            <div class="compat-score-box">
+              <span id="compat-score-value" class="compat-score-value"></span>
+              <span id="compat-score-level" class="compat-score-level"></span>
+              <div class="compat-meter" aria-hidden="true">
+                <div id="compat-meter-fill" class="compat-meter-fill"></div>
+              </div>
+            </div>
+
+            <div class="compat-sign-pill">
+              <span id="compat-symbol-b" class="compat-symbol" aria-hidden="true"></span>
+              <div>
+                <strong id="compat-name-b" class="compat-sign-name"></strong>
+                <span id="compat-element-b" class="compat-sign-meta"></span>
+              </div>
+            </div>
+          </div>
+
+          <p id="compat-summary" class="result-description"></p>
+
+          <div id="compat-highlights" class="compat-highlights"></div>
+        </div>
+      </div>
+    </section>
+
     <section class="explorer-section" aria-labelledby="explorer-title">
       <div class="explorer-header">
         <div>

@@ -65,6 +65,26 @@
   var resetBtn = document.getElementById('reset-btn');
   var signsGrid = document.getElementById('signs-grid');
   var toastEl = document.getElementById('toast');
+  var compatForm = document.getElementById('compat-form');
+  var compatSignA = document.getElementById('compat-sign-a');
+  var compatSignB = document.getElementById('compat-sign-b');
+  var compatDateA = document.getElementById('compat-date-a');
+  var compatDateB = document.getElementById('compat-date-b');
+  var compatError = document.getElementById('compat-error');
+  var compatSwapBtn = document.getElementById('compat-swap-btn');
+  var compatRandomBtn = document.getElementById('compat-random-btn');
+  var compatResult = document.getElementById('compat-result');
+  var compatSymbolA = document.getElementById('compat-symbol-a');
+  var compatNameA = document.getElementById('compat-name-a');
+  var compatElementA = document.getElementById('compat-element-a');
+  var compatSymbolB = document.getElementById('compat-symbol-b');
+  var compatNameB = document.getElementById('compat-name-b');
+  var compatElementB = document.getElementById('compat-element-b');
+  var compatScoreValue = document.getElementById('compat-score-value');
+  var compatScoreLevel = document.getElementById('compat-score-level');
+  var compatMeterFill = document.getElementById('compat-meter-fill');
+  var compatSummary = document.getElementById('compat-summary');
+  var compatHighlights = document.getElementById('compat-highlights');
 
   var currentState = {
     sign: null,
@@ -999,10 +1019,179 @@
     birthdateInput.focus();
   });
 
+  function showCompatError(message) {
+    if (!compatError) {
+      return;
+    }
+    compatError.textContent = message;
+    compatError.hidden = false;
+  }
+
+  function clearCompatError() {
+    if (!compatError) {
+      return;
+    }
+    compatError.textContent = '';
+    compatError.hidden = true;
+  }
+
+  function populateCompatSelect(selectEl, defaultSignId) {
+    if (!selectEl) {
+      return;
+    }
+    selectEl.innerHTML = '';
+    zodiac.ZODIAC_SIGNS.forEach(function (sign) {
+      var option = document.createElement('option');
+      option.value = sign.id;
+      option.textContent = sign.symbol + ' ' + sign.name + ' (' + sign.element + ')';
+      selectEl.appendChild(option);
+    });
+    if (defaultSignId) {
+      selectEl.value = defaultSignId;
+    }
+  }
+
+  function renderCompatibility(signIdA, signIdB) {
+    var comparison = zodiac.compareSigns(signIdA, signIdB);
+    if (!comparison || !compatResult) {
+      showCompatError('Selecione dois signos válidos para comparar.');
+      return;
+    }
+
+    clearCompatError();
+    compatSymbolA.textContent = comparison.signA.symbol;
+    compatNameA.textContent = comparison.signA.name;
+    compatElementA.textContent = comparison.signA.element + ' • ' + comparison.signA.quality;
+
+    compatSymbolB.textContent = comparison.signB.symbol;
+    compatNameB.textContent = comparison.signB.name;
+    compatElementB.textContent = comparison.signB.element + ' • ' + comparison.signB.quality;
+
+    compatScoreValue.textContent = comparison.score + '%';
+    compatScoreLevel.textContent = comparison.level;
+    compatMeterFill.style.width = comparison.score + '%';
+    compatSummary.textContent = comparison.summary;
+
+    compatHighlights.innerHTML = '';
+    comparison.highlights.forEach(function (item) {
+      var card = document.createElement('div');
+      card.className = 'compat-highlight-card';
+
+      var label = document.createElement('span');
+      label.className = 'compat-highlight-label';
+      label.textContent = item.label;
+
+      var value = document.createElement('strong');
+      value.className = 'compat-highlight-value';
+      value.textContent = item.value;
+
+      card.appendChild(label);
+      card.appendChild(value);
+      compatHighlights.appendChild(card);
+    });
+
+    compatResult.hidden = false;
+  }
+
+  function syncDateInputToSelect(dateInput, selectEl, label) {
+    if (!dateInput || !selectEl) {
+      return;
+    }
+    dateInput.addEventListener('change', function () {
+      clearCompatError();
+      if (!dateInput.value) {
+        return;
+      }
+      var parsed = zodiac.parseBirthDate(dateInput.value);
+      if (!parsed) {
+        showCompatError('Data inválida para ' + label + '.');
+        return;
+      }
+      var sign = zodiac.getZodiacSign(parsed.month, parsed.day);
+      if (sign) {
+        selectEl.value = sign.id;
+      }
+    });
+  }
+
+  function initCompatibilityComparator() {
+    if (!compatForm || !compatSignA || !compatSignB) {
+      return;
+    }
+
+    populateCompatSelect(compatSignA, 'aries');
+    populateCompatSelect(compatSignB, 'leao');
+
+    syncDateInputToSelect(compatDateA, compatSignA, 'Pessoa 1');
+    syncDateInputToSelect(compatDateB, compatSignB, 'Pessoa 2');
+
+    compatForm.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (compatDateA && compatDateA.value) {
+        var parsedA = zodiac.parseBirthDate(compatDateA.value);
+        if (!parsedA) {
+          showCompatError('Data inválida para Pessoa 1.');
+          return;
+        }
+        var signA = zodiac.getZodiacSign(parsedA.month, parsedA.day);
+        if (signA) {
+          compatSignA.value = signA.id;
+        }
+      }
+      if (compatDateB && compatDateB.value) {
+        var parsedB = zodiac.parseBirthDate(compatDateB.value);
+        if (!parsedB) {
+          showCompatError('Data inválida para Pessoa 2.');
+          return;
+        }
+        var signB = zodiac.getZodiacSign(parsedB.month, parsedB.day);
+        if (signB) {
+          compatSignB.value = signB.id;
+        }
+      }
+      renderCompatibility(compatSignA.value, compatSignB.value);
+    });
+
+    if (compatSwapBtn) {
+      compatSwapBtn.addEventListener('click', function () {
+        var tempSign = compatSignA.value;
+        compatSignA.value = compatSignB.value;
+        compatSignB.value = tempSign;
+
+        if (compatDateA && compatDateB) {
+          var tempDate = compatDateA.value;
+          compatDateA.value = compatDateB.value;
+          compatDateB.value = tempDate;
+        }
+        if (compatResult && !compatResult.hidden) {
+          renderCompatibility(compatSignA.value, compatSignB.value);
+        }
+      });
+    }
+
+    if (compatRandomBtn) {
+      compatRandomBtn.addEventListener('click', function () {
+        var signs = zodiac.ZODIAC_SIGNS;
+        var idxA = Math.floor(Math.random() * signs.length);
+        var idxB = Math.floor(Math.random() * signs.length);
+        compatSignA.value = signs[idxA].id;
+        compatSignB.value = signs[idxB].id;
+        if (compatDateA) {
+          compatDateA.value = '';
+        }
+        if (compatDateB) {
+          compatDateB.value = '';
+        }
+        renderCompatibility(compatSignA.value, compatSignB.value);
+      });
+    }
+  }
+
   auroraController = initAuroraBlur();
   cosmosController = initCosmosCanvas();
   buildBackgroundConstellations();
   initCardSpotlight();
   buildExplorerGrid();
+  initCompatibilityComparator();
   initMagnets();
 })();
