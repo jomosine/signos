@@ -68,6 +68,7 @@
   var historyList = document.getElementById('history-list');
   var historyClearBtn = document.getElementById('history-clear-btn');
   var signsGrid = document.getElementById('signs-grid');
+  var elementFilters = document.getElementById('element-filters');
   var toastEl = document.getElementById('toast');
   var compatForm = document.getElementById('compat-form');
   var compatSignA = document.getElementById('compat-sign-a');
@@ -699,6 +700,7 @@
       btn.className = 'sign-tile';
       btn.style.setProperty('--tile-index', String(i));
       btn.setAttribute('data-sign-id', sign.id);
+      btn.setAttribute('data-element-key', sign.elementKey);
       btn.setAttribute('aria-pressed', 'false');
       btn.setAttribute('role', 'listitem');
 
@@ -726,6 +728,41 @@
       fragment.appendChild(btn);
     }
     signsGrid.appendChild(fragment);
+  }
+
+  function applyElementFilter(elementKey) {
+    if (!signsGrid) {
+      return;
+    }
+    var tiles = signsGrid.querySelectorAll('.sign-tile');
+    for (var i = 0; i < tiles.length; i += 1) {
+      var tile = tiles[i];
+      var matches = elementKey === 'all' || tile.getAttribute('data-element-key') === elementKey;
+      var container = tile.closest('.magnet-wrapper') || tile;
+      container.hidden = !matches;
+    }
+    if (elementFilters) {
+      var chips = elementFilters.querySelectorAll('.filter-chip');
+      for (var j = 0; j < chips.length; j += 1) {
+        var isCurrent = chips[j].getAttribute('data-element-filter') === elementKey;
+        chips[j].classList.toggle('is-active', isCurrent);
+        chips[j].setAttribute('aria-pressed', isCurrent ? 'true' : 'false');
+      }
+    }
+  }
+
+  function initElementFilters() {
+    if (!elementFilters) {
+      return;
+    }
+    elementFilters.addEventListener('click', function (event) {
+      var chip = event.target.closest('.filter-chip');
+      if (!chip) {
+        return;
+      }
+      var filterKey = chip.getAttribute('data-element-filter') || 'all';
+      applyElementFilter(filterKey);
+    });
   }
 
   function initMagnets() {
@@ -1419,6 +1456,7 @@
   buildBackgroundConstellations();
   initCardSpotlight();
   buildExplorerGrid();
+  initElementFilters();
   renderHistoryBar();
   restoreFromUrl();
   initCompatibilityComparator();
