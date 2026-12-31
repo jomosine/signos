@@ -61,8 +61,12 @@
   var resultDescription = document.getElementById('result-description');
   var resultTraits = document.getElementById('result-traits');
   var copyBtn = document.getElementById('copy-btn');
+  var copyLinkBtn = document.getElementById('copy-link-btn');
   var randomBtn = document.getElementById('random-btn');
   var resetBtn = document.getElementById('reset-btn');
+  var historyBar = document.getElementById('history-bar');
+  var historyList = document.getElementById('history-list');
+  var historyClearBtn = document.getElementById('history-clear-btn');
   var signsGrid = document.getElementById('signs-grid');
   var toastEl = document.getElementById('toast');
   var compatForm = document.getElementById('compat-form');
@@ -88,9 +92,13 @@
 
   var currentState = {
     sign: null,
-    birthdayInfo: null
+    birthdayInfo: null,
+    parsedDate: null
   };
   var copyFeedbackTimer = null;
+  var copyLinkFeedbackTimer = null;
+  var HISTORY_STORAGE_KEY = 'signos_recent_history';
+  var MAX_HISTORY_ITEMS = 5;
   var toastTimer = null;
   var summaryAnimFrame = null;
   var cosmosController = null;
@@ -587,6 +595,12 @@
 
     currentState.sign = sign;
     currentState.birthdayInfo = birthdayInfo;
+    currentState.parsedDate = parsedDate;
+
+    syncUrlState(sign, parsedDate);
+    if (!opts.skipHistory) {
+      recordHistory(sign, parsedDate);
+    }
 
     document.body.setAttribute('data-element', sign.elementKey);
     if (auroraController) {
@@ -824,6 +838,194 @@
       copyFeedbackTimer = null;
     }
     copyBtn.textContent = 'Copiar resultado';
+    if (copyLinkFeedbackTimer) {
+      clearTimeout(copyLinkFeedbackTimer);
+      copyLinkFeedbackTimer = null;
+    }
+    if (copyLinkBtn) {
+      copyLinkBtn.textContent = 'Copiar link';
+    }
+  }
+
+  function formatIsoDate(parsedDate) {
+    if (!parsedDate) {
+      return '';
+    }
+    return (
+      String(parsedDate.year) +
+      '-' +
+      padTwo(parsedDate.month) +
+      '-' +
+      padTwo(parsedDate.day)
+    );
+  }
+
+  function formatBrDate(parsedDate) {
+    if (!parsedDate) {
+      return '';
+    }
+    return (
+      padTwo(parsedDate.day) +
+      '/' +
+      padTwo(parsedDate.month) +
+      '/' +
+      String(parsedDate.year)
+    );
+  }
+
+  function syncUrlState(sign, parsedDate) {
+    if (typeof window.history.replaceState !== 'function' || typeof window.URLSearchParams !== 'function') {
+      return;
+    }
+    var params = new window.URLSearchParams(window.location.search);
+    params.delete('data');
+    params.delete('signo');
+
+    if (parsedDate) {
+      params.set('data', formatIsoDate(parsedDate));
+    } else if (sign && sign.id) {
+      params.set('signo', sign.id);
+    }
+
+    var query = params.toString();
+    var nextUrl = window.location.pathname + (query ? '?' + query : '') + window.location.hash;
+    window.history.replaceState(null, '', nextUrl);
+  }
+
+  function loadHistory() {
+    try {
+      var raw = window.localStorage.getItem(HISTORY_STORAGE_KEY);
+      if (!raw) {
+        return [];
+      }
+      var parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function saveHistory(items) {
+    try {
+      window.localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify(items));
+    } catch (err) {
+      // Ignore storage quota or privacy mode errors
+    }
+  }
+
+  function recordHistory(sign, parsedDate) {
+    if (!sign || !sign.id) {
+      return;
+    }
+    var birthDateIso = formatIsoDate(parsedDate);
+    var entry = {
+      signId: sign.id,
+      birthDate: birthDateIso,
+      dateLabel: formatBrDate(parsedDate)
+    };
+    var items = loadHistory().filter(function (item) {
+      return !(item.signId === entry.signId && (item.birthDate || '') === entry.birthDate);
+    });
+    items.unshift(entry);
+    if (items.length > MAX_HISTORY_ITEMS) {
+      items = items.slice(0, MAX_HISTORY_ITEMS);
+    }
+    saveHistory(items);
+    renderHistoryBar();
+  }
+
+  function renderHistoryBar() {
+    if (!historyBar || !historyList) {
+      return;
+    }
+    var items = loadHistory();
+    historyList.innerHTML = '';
+
+    var renderedCount = 0;
+    items.forEach(function (item) {
+      var sign = zodiac.getSignById(item.signId);
+      if (!sign) {
+        return;
+      }
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'history-chip';
+      chip.setAttribute('role', 'listitem');
+
+      var symbol = document.createElement('span');
+      symbol.className = 'history-chip-symbol';
+      symbol.setAttribute('aria-hidden', 'true');
+      symbol.textContent = sign.symbol;
+
+      var name = document.createElement('span');
+      name.textContent = sign.name;
+
+      chip.appendChild(symbol);
+      chip.appendChild(name);
+
+      if (item.dateLabel) {
+        var dateSpan = document.createElement('span');
+        dateSpan.className = 'history-chip-date';
+        dateSpan.textContent = item.dateLabel;
+        chip.appendChild(dateSpan);
+      }
+
+      chip.addEventListener('click', function () {
+        clearError();
+        if (item.birthDate) {
+          var parsed = zodiac.parseBirthDate(item.birthDate);
+          if (parsed) {
+            birthdateInput.value = item.birthDate;
+            var matched = zodiac.getZodiacSign(parsed.month, parsed.day);
+            if (matched) {
+              renderSign(matched, {
+                parsedDate: parsed,
+                birthdayInfo: zodiac.getBirthdayInfo(parsed)
+              });
+              return;
+            }
+          }
+        }
+        birthdateInput.value = '';
+        renderSign(sign);
+      });
+
+      historyList.appendChild(chip);
+      renderedCount += 1;
+    });
+
+    historyBar.hidden = renderedCount === 0;
+  }
+
+  function restoreFromUrl() {
+    if (typeof window.URLSearchParams !== 'function') {
+      return;
+    }
+    var params = new window.URLSearchParams(window.location.search);
+    var dataParam = params.get('data');
+    if (dataParam) {
+      var parsed = zodiac.parseBirthDate(dataParam);
+      if (parsed) {
+        var signFromDate = zodiac.getZodiacSign(parsed.month, parsed.day);
+        if (signFromDate) {
+          birthdateInput.value = formatIsoDate(parsed);
+          renderSign(signFromDate, {
+            parsedDate: parsed,
+            birthdayInfo: zodiac.getBirthdayInfo(parsed),
+            skipHistory: true
+          });
+          return;
+        }
+      }
+    }
+
+    var signParam = params.get('signo');
+    if (signParam) {
+      var sign = zodiac.getSignById(signParam);
+      if (sign) {
+        renderSign(sign, { skipHistory: true });
+      }
+    }
   }
 
   function buildShareText() {
@@ -996,6 +1198,29 @@
     });
   });
 
+  if (copyLinkBtn) {
+    copyLinkBtn.addEventListener('click', function () {
+      var url = window.location.href;
+      copyTextToClipboard(url, function () {
+        resetCopyButtonLabel();
+        copyLinkBtn.textContent = 'Link copiado!';
+        showToast('Link compartilhável copiado');
+        copyLinkFeedbackTimer = setTimeout(function () {
+          copyLinkBtn.textContent = 'Copiar link';
+          copyLinkFeedbackTimer = null;
+        }, 2200);
+      });
+    });
+  }
+
+  if (historyClearBtn) {
+    historyClearBtn.addEventListener('click', function () {
+      saveHistory([]);
+      renderHistoryBar();
+      showToast('Histórico de consultas limpo');
+    });
+  }
+
   resetBtn.addEventListener('click', function () {
     form.reset();
     clearError();
@@ -1009,6 +1234,8 @@
     resultSection.classList.remove('is-revealing');
     currentState.sign = null;
     currentState.birthdayInfo = null;
+    currentState.parsedDate = null;
+    syncUrlState(null, null);
     document.body.removeAttribute('data-element');
     if (auroraController) {
       auroraController.setPalette('default');
@@ -1192,6 +1419,8 @@
   buildBackgroundConstellations();
   initCardSpotlight();
   buildExplorerGrid();
+  renderHistoryBar();
+  restoreFromUrl();
   initCompatibilityComparator();
   initMagnets();
 })();
