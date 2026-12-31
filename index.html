@@ -67,6 +67,14 @@
         <p id="form-error" class="form-error" role="alert" hidden></p>
       </form>
 
+      <div id="history-bar" class="history-bar" hidden>
+        <div class="history-bar-header">
+          <span class="history-bar-title">Consultas recentes</span>
+          <button type="button" id="history-clear-btn" class="history-clear-btn">Limpar</button>
+        </div>
+        <div id="history-list" class="history-list" role="list"></div>
+      </div>
+
       <section
         id="result-section"
         class="result-section"
@@ -132,6 +140,9 @@
           <button type="button" id="copy-btn" class="btn-secondary">
             Copiar resultado
           </button>
+          <button type="button" id="copy-link-btn" class="btn-secondary">
+            Copiar link
+          </button>
           <button type="button" id="random-btn" class="btn-ghost btn-random">
             Sortear data
           </button>
@@ -180,6 +191,14 @@
             <button type="button" id="compat-random-btn" class="btn-ghost btn-random">Sortear par</button>
           </div>
         </form>
+
+      <div id="history-bar" class="history-bar" hidden>
+        <div class="history-bar-header">
+          <span class="history-bar-title">Consultas recentes</span>
+          <button type="button" id="history-clear-btn" class="history-clear-btn">Limpar</button>
+        </div>
+        <div id="history-list" class="history-list" role="list"></div>
+      </div>
 
         <div id="compat-result" class="compat-result" aria-live="polite" hidden>
           <div class="result-divider" aria-hidden="true"></div>
