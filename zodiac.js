@@ -826,13 +826,134 @@
     return null;
   }
 
+  var ELEMENT_DYNAMIC = {
+    'fogo+fogo': {
+      relation: 'Mesmo elemento',
+      bonus: 14,
+      note: 'Combinação intensa, espontânea e cheia de iniciativa, mas que pede atenção para evitar disputas de ego.'
+    },
+    'terra+terra': {
+      relation: 'Mesmo elemento',
+      bonus: 14,
+      note: 'Parceria sólida, prática e confiável, com foco em estabilidade e construção de longo prazo.'
+    },
+    'ar+ar': {
+      relation: 'Mesmo elemento',
+      bonus: 14,
+      note: 'Troca intelectual ágil, curiosidade compartilhada e diálogo constante sobre ideias e planos.'
+    },
+    'agua+agua': {
+      relation: 'Mesmo elemento',
+      bonus: 14,
+      note: 'Conexão emocional profunda, empatia natural e forte sintonia intuitiva entre os dois.'
+    },
+    'fogo+ar': {
+      relation: 'Elementos complementares',
+      bonus: 12,
+      note: 'O Ar alimenta o Fogo com novas ideias, enquanto o Fogo traz entusiasmo e impulso para tirar planos do papel.'
+    },
+    'terra+agua': {
+      relation: 'Elementos complementares',
+      bonus: 12,
+      note: 'A Terra oferece estrutura e acolhimento, enquanto a Água traz sensibilidade, afeto e profundidade.'
+    }
+  };
+
+  function getElementDynamic(keyA, keyB) {
+    var direct = ELEMENT_DYNAMIC[keyA + '+' + keyB] || ELEMENT_DYNAMIC[keyB + '+' + keyA];
+    if (direct) {
+      return direct;
+    }
+    return {
+      relation: 'Elementos contrastantes',
+      bonus: 2,
+      note: 'Ritmos e linguagens diferentes que pedem escuta ativa, mas trazem grande potencial de aprendizado mútuo.'
+    };
+  }
+
+  function resolveSignInput(signOrId) {
+    if (!signOrId) {
+      return null;
+    }
+    if (typeof signOrId === 'string') {
+      return getSignById(signOrId);
+    }
+    if (typeof signOrId === 'object' && typeof signOrId.id === 'string') {
+      return getSignById(signOrId.id);
+    }
+    return null;
+  }
+
+  function compareSigns(firstInput, secondInput) {
+    var signA = resolveSignInput(firstInput);
+    var signB = resolveSignInput(secondInput);
+    if (!signA || !signB) {
+      return null;
+    }
+
+    var isSameSign = signA.id === signB.id;
+    var isDirectAffinity =
+      signA.compatibility.indexOf(signB.name) !== -1 ||
+      signB.compatibility.indexOf(signA.name) !== -1;
+
+    var elementDynamic = getElementDynamic(signA.elementKey, signB.elementKey);
+    var sameQuality = signA.quality === signB.quality;
+    var qualityRelation = sameQuality ? 'Mesma modalidade' : 'Modalidades complementares';
+
+    var score = 56 + elementDynamic.bonus;
+    if (isDirectAffinity) {
+      score += 18;
+    }
+    if (isSameSign) {
+      score += 6;
+    }
+    score += sameQuality ? 3 : 6;
+
+    if (score > 98) {
+      score = 98;
+    } else if (score < 50) {
+      score = 50;
+    }
+
+    var level = 'Conexão desafiadora';
+    if (score >= 85) {
+      level = 'Alta sintonia';
+    } else if (score >= 70) {
+      level = 'Boa harmonia';
+    }
+
+    var affinityNote = isDirectAffinity
+      ? signA.name + ' e ' + signB.name + ' possuem afinidade direta na roda zodiacal.'
+      : isSameSign
+        ? 'Por compartilharem o mesmo signo, há forte reconhecimento de valores e reações.'
+        : 'A conexão cresce quando ambos respeitam suas diferenças de expressão.';
+
+    return {
+      signA: signA,
+      signB: signB,
+      score: score,
+      level: level,
+      isSameSign: isSameSign,
+      isDirectAffinity: isDirectAffinity,
+      elementRelation: elementDynamic.relation,
+      qualityRelation: qualityRelation,
+      summary: elementDynamic.note + ' ' + affinityNote,
+      highlights: [
+        { label: 'Elementos', value: signA.element + ' + ' + signB.element + ' (' + elementDynamic.relation + ')' },
+        { label: 'Modalidades', value: signA.quality + ' + ' + signB.quality },
+        { label: 'Afinidade direta', value: isDirectAffinity ? 'Sim' : isSameSign ? 'Mesmo signo' : 'Complementar' }
+      ]
+    };
+  }
+
   var api = {
     ZODIAC_SIGNS: ZODIAC_SIGNS,
     parseBirthDate: parseBirthDate,
     getZodiacSign: getZodiacSign,
     isCuspDate: isCuspDate,
     getBirthdayInfo: getBirthdayInfo,
-    getSignById: getSignById
+    getSignById: getSignById,
+    compareSigns: compareSigns
   };
 
   if (typeof module !== 'undefined' && module.exports) {

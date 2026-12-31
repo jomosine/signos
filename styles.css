@@ -1288,6 +1288,216 @@ body {
   }
 }
 
+/* Compatibility comparator */
+.compat-section {
+  margin-top: 32px;
+}
+
+.compat-card {
+  position: relative;
+  border-radius: 24px;
+  padding: 28px 30px;
+  background: rgba(15, 22, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px rgba(3, 6, 18, 0.45);
+}
+
+.compat-header {
+  margin-bottom: 20px;
+}
+
+.compat-inputs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+}
+
+.compat-person {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.compat-person-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent, #e2b764);
+}
+
+.compat-date-label {
+  margin-top: 4px;
+}
+
+.compat-select {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(9, 13, 28, 0.85);
+  color: #f8fafc;
+  font-family: inherit;
+  font-size: 0.96rem;
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.compat-select:focus {
+  border-color: var(--accent, #e2b764);
+  box-shadow: 0 0 0 3px rgba(226, 183, 100, 0.18);
+}
+
+.compat-inputs-divider {
+  font-size: 1.25rem;
+  color: var(--accent, #e2b764);
+  text-align: center;
+  opacity: 0.8;
+}
+
+.compat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.compat-result {
+  margin-top: 6px;
+}
+
+.compat-matchup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 220px) minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.compat-sign-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.compat-symbol {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(226, 183, 100, 0.12);
+  border: 1px solid rgba(226, 183, 100, 0.28);
+  font-size: 1.45rem;
+  color: var(--accent, #e2b764);
+  flex-shrink: 0;
+}
+
+.compat-sign-name {
+  display: block;
+  font-family: 'Cinzel', serif;
+  font-size: 1.05rem;
+  color: #f8fafc;
+}
+
+.compat-sign-meta {
+  display: block;
+  font-size: 0.82rem;
+  color: rgba(226, 232, 240, 0.72);
+}
+
+.compat-score-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.compat-score-value {
+  font-family: 'Cinzel', serif;
+  font-size: 1.9rem;
+  font-weight: 700;
+  color: var(--accent, #e2b764);
+  line-height: 1.1;
+}
+
+.compat-score-level {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #f1f5f9;
+}
+
+.compat-meter {
+  width: 100%;
+  height: 7px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.compat-meter-fill {
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent, #e2b764), #f3d794);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.compat-highlights {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.compat-highlight-card {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.compat-highlight-label {
+  display: block;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: rgba(226, 232, 240, 0.65);
+  margin-bottom: 4px;
+}
+
+.compat-highlight-value {
+  display: block;
+  font-size: 0.92rem;
+  color: #f8fafc;
+}
+
+@media (max-width: 780px) {
+  .compat-inputs-grid,
+  .compat-matchup,
+  .compat-highlights {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .compat-inputs-divider {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
