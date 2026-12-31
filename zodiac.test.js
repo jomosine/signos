@@ -138,7 +138,30 @@ assert.strictEqual(feb29NextYear.daysUntilNextBirthday, 364);
 assert.strictEqual(zodiac.getSignById('leao').name, 'Leão');
 assert.strictEqual(zodiac.getSignById('desconhecido'), null);
 
-// 7. Verify constellation geometry on all 12 signs
+// 7. Verify compareSigns
+assert.strictEqual(zodiac.compareSigns('aries', 'desconhecido'), null);
+assert.strictEqual(zodiac.compareSigns(null, 'leao'), null);
+
+var fireAir = zodiac.compareSigns('aries', 'gemeos');
+assert.ok(fireAir);
+assert.strictEqual(fireAir.elementRelation, 'Elementos complementares');
+assert.strictEqual(fireAir.isDirectAffinity, true);
+assert.ok(fireAir.score >= 85 && fireAir.score <= 98);
+assert.strictEqual(fireAir.level, 'Alta sintonia');
+assert.strictEqual(fireAir.highlights.length, 3);
+
+var sameSign = zodiac.compareSigns('virgem', 'virgem');
+assert.ok(sameSign);
+assert.strictEqual(sameSign.isSameSign, true);
+assert.strictEqual(sameSign.elementRelation, 'Mesmo elemento');
+
+var contrasting = zodiac.compareSigns('aries', 'cancer');
+assert.ok(contrasting);
+assert.strictEqual(contrasting.elementRelation, 'Elementos contrastantes');
+assert.strictEqual(contrasting.isDirectAffinity, false);
+assert.ok(contrasting.score >= 50 && contrasting.score < 70);
+
+// 8. Verify constellation geometry on all 12 signs
 assert.strictEqual(zodiac.ZODIAC_SIGNS.length, 12);
 zodiac.ZODIAC_SIGNS.forEach(function (sign) {
   assert.ok(sign.constellation, 'Missing constellation for ' + sign.id);
